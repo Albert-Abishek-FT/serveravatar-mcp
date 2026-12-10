@@ -126,22 +126,29 @@ def _require_auth_token() -> None:
         sys.exit(1)
 
 
-def _add_bearer_auth(app):
-    from starlette.requests import Request
-    from starlette.responses import JSONResponse
-    from starlette.middleware.base import BaseHTTPMiddleware
+class BearerAuthMiddleware:
+    """Raw ASGI middleware — compatible with SSE streaming (no response buffering)."""
 
-    class BearerAuthMiddleware(BaseHTTPMiddleware):
-        async def dispatch(self, request: Request, call_next):
-            auth = request.headers.get("authorization", "")
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            headers = dict(scope.get("headers", []))
+            auth = headers.get(b"authorization", b"").decode()
             if not auth.startswith("Bearer ") or auth[7:] != settings.sa_auth_token:
-                return JSONResponse(
-                    {"error": "Unauthorized"}, status_code=401
-                )
-            return await call_next(request)
-
-    app.add_middleware(BearerAuthMiddleware)
-    return app
+                body = b'{"error":"Unauthorized"}'
+                await send({
+                    "type": "http.response.start",
+                    "status": 401,
+                    "headers": [
+                        [b"content-type", b"application/json"],
+                        [b"content-length", str(len(body)).encode()],
+                    ],
+                })
+                await send({"type": "http.response.body", "body": body})
+                return
+        await self.app(scope, receive, send)
 
 
 def main_sse() -> None:
@@ -162,8 +169,8 @@ def main_sse() -> None:
         Mount("/", app=sse_app),
     ])
 
-    _add_bearer_auth(combined)
-    uvicorn.run(combined, host=settings.sa_host, port=settings.sa_port)
+    authed_app = BearerAuthMiddleware(combined)
+    uvicorn.run(authed_app, host=settings.sa_host, port=settings.sa_port)
 
 
 if __name__ == "__main__":
