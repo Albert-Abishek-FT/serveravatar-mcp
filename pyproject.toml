@@ -21,6 +21,7 @@ dependencies = [
 
 [project.scripts]
 mcp-serveravatar = "mcp_serveravatar.server:main"
+mcp-serveravatar-sse = "mcp_serveravatar.server:main_sse"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mcp_serveravatar"]

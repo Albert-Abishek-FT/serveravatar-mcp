@@ -114,5 +114,15 @@ def main() -> None:
     asyncio.run(mcp.run_stdio_async())
 
 
+def main_sse() -> None:
+    """Entry point — run the MCP server over SSE (HTTP) for remote access."""
+    import uvicorn
+
+    settings.validate_api_key()
+    mcp = create_server()
+    app = mcp.sse_app()
+    uvicorn.run(app, host=settings.sa_host, port=settings.sa_port)
+
+
 if __name__ == "__main__":
     main()
