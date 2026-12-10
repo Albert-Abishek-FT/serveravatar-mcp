@@ -190,13 +190,19 @@ def main_http() -> None:
 
     combined = Starlette(
         routes=[
-            Mount("/mcp", app=http_app),
+            Mount("/", app=http_app),
         ],
         lifespan=lifespan,
     )
 
     authed_app = BearerAuthMiddleware(combined)
-    uvicorn.run(authed_app, host=settings.sa_host, port=settings.sa_port)
+    uvicorn.run(
+        authed_app,
+        host=settings.sa_host,
+        port=settings.sa_port,
+        proxy_headers=True,
+        forwarded_allow_ips="*",
+    )
 
 
 if __name__ == "__main__":
