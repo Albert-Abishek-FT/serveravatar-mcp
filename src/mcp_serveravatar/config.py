@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import sys
 from pydantic_settings import BaseSettings
 
@@ -16,11 +15,7 @@ class Settings(BaseSettings):
     sa_host: str = "127.0.0.1"
     sa_port: int = 8000
 
-    sa_oauth_client_id: str = ""
-    sa_oauth_client_secret: str = ""
-    sa_oauth_redirect_uri: str = ""
-
-    sa_auth_token: str = ""  # Required for SSE — clients must send Bearer <token>
+    sa_auth_token: str = ""  # Required for HTTP transport — clients send Bearer <token>
 
     sa_log_level: str = "warning"
 

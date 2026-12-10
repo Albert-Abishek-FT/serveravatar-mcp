@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
 from ..client import api_client
 from ..permissions import require_permission
@@ -12,7 +12,7 @@ def _node_path(org: int, srv: int, app: int) -> str:
     return f"/organizations/{org}/servers/{srv}/applications/{app}/node-deployment"
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
 
     # ── Deployment Commands ──────────────────────────────────
 

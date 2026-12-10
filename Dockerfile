@@ -13,4 +13,4 @@ USER mcp
 
 EXPOSE 8000
 
-CMD ["mcp-serveravatar-sse"]
+CMD ["mcp-serveravatar-http"]

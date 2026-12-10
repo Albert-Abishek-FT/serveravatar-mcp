@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import sys
+from contextlib import asynccontextmanager
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 
 from .config import settings
 from .client import api_client
@@ -73,8 +75,8 @@ ALL_MODULES = [
 ]
 
 
-def create_server() -> FastMCP:
-    mcp = FastMCP("serveravatar-mcp")
+def create_server() -> MCPServer:
+    mcp = MCPServer("serveravatar-mcp")
 
     for module in ALL_MODULES:
         module.register(mcp)
@@ -127,7 +129,7 @@ def _require_auth_token() -> None:
 
 
 class BearerAuthMiddleware:
-    """Raw ASGI middleware — compatible with SSE streaming (no response buffering)."""
+    """Raw ASGI middleware — compatible with SSE/Streamable HTTP streaming."""
 
     def __init__(self, app):
         self.app = app
@@ -151,8 +153,8 @@ class BearerAuthMiddleware:
         await self.app(scope, receive, send)
 
 
-def main_sse() -> None:
-    """Entry point — run the MCP server over SSE and Streamable HTTP for remote access."""
+def main_http() -> None:
+    """Entry point — run the MCP server over Streamable HTTP for remote access."""
     import uvicorn
     from starlette.applications import Starlette
     from starlette.routing import Mount
@@ -161,13 +163,37 @@ def main_sse() -> None:
     _require_auth_token()
 
     mcp = create_server()
-    sse_app = mcp.sse_app()
-    http_app = mcp.streamable_http_app()
 
-    combined = Starlette(routes=[
-        Mount("/mcp", app=http_app),
-        Mount("/", app=sse_app),
-    ])
+    transport_security = TransportSecuritySettings(
+        allowed_hosts=[
+            "serveravatar-mcp.thisthatthose.com",
+            "serveravatar-mcp.thisthatthose.com:443",
+            "localhost",
+            "localhost:8000",
+            "127.0.0.1:8000",
+        ],
+        allowed_origins=[
+            "https://claude.ai",
+            "https://app.claude.ai",
+            "https://serveravatar-mcp.thisthatthose.com",
+        ],
+    )
+
+    http_app = mcp.streamable_http_app(
+        transport_security=transport_security,
+    )
+
+    @asynccontextmanager
+    async def lifespan(app):
+        async with mcp.session_manager.run():
+            yield
+
+    combined = Starlette(
+        routes=[
+            Mount("/mcp", app=http_app),
+        ],
+        lifespan=lifespan,
+    )
 
     authed_app = BearerAuthMiddleware(combined)
     uvicorn.run(authed_app, host=settings.sa_host, port=settings.sa_port)

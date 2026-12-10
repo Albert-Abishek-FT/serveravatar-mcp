@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
 from ..client import api_client
 from ..permissions import require_permission
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
 
     # ── List / Show ──────────────────────────────────────────
 
