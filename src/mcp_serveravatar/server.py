@@ -116,26 +116,20 @@ def main() -> None:
     asyncio.run(mcp.run_stdio_async())
 
 
-def main_sse() -> None:
-    """Entry point — run the MCP server over SSE (HTTP) for remote access."""
-    import uvicorn
-    from starlette.middleware import Middleware
-    from starlette.requests import Request
-    from starlette.responses import JSONResponse
-    from starlette.middleware.base import BaseHTTPMiddleware
-
-    settings.validate_api_key()
-
+def _require_auth_token() -> None:
     if not settings.sa_auth_token:
         print(
             "ERROR: SA_AUTH_TOKEN is not set. "
-            "An auth token is required for SSE transport to prevent unauthorized access.",
+            "An auth token is required for HTTP transport to prevent unauthorized access.",
             file=sys.stderr,
         )
         sys.exit(1)
 
-    mcp = create_server()
-    app = mcp.sse_app()
+
+def _add_bearer_auth(app):
+    from starlette.requests import Request
+    from starlette.responses import JSONResponse
+    from starlette.middleware.base import BaseHTTPMiddleware
 
     class BearerAuthMiddleware(BaseHTTPMiddleware):
         async def dispatch(self, request: Request, call_next):
@@ -147,7 +141,29 @@ def main_sse() -> None:
             return await call_next(request)
 
     app.add_middleware(BearerAuthMiddleware)
-    uvicorn.run(app, host=settings.sa_host, port=settings.sa_port)
+    return app
+
+
+def main_sse() -> None:
+    """Entry point — run the MCP server over SSE and Streamable HTTP for remote access."""
+    import uvicorn
+    from starlette.applications import Starlette
+    from starlette.routing import Mount
+
+    settings.validate_api_key()
+    _require_auth_token()
+
+    mcp = create_server()
+    sse_app = mcp.sse_app()
+    http_app = mcp.streamable_http_app()
+
+    combined = Starlette(routes=[
+        Mount("/mcp", app=http_app),
+        Mount("/", app=sse_app),
+    ])
+
+    _add_bearer_auth(combined)
+    uvicorn.run(combined, host=settings.sa_host, port=settings.sa_port)
 
 
 if __name__ == "__main__":
