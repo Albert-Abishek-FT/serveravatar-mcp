@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     sa_oauth_client_secret: str = ""
     sa_oauth_redirect_uri: str = ""
 
+    sa_auth_token: str = ""  # Required for SSE — clients must send Bearer <token>
+
     sa_log_level: str = "warning"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
