@@ -81,7 +81,7 @@ def register(mcp: MCPServer) -> None:
         }
         if storage_provider_id:
             payload["storage_provider_id"] = storage_provider_id
-        return await api_client.post(
+        return await api_client.patch(
             f"/organizations/{organization_id}/servers/{server_id}/backups/schedule",
             data=payload,
         )
