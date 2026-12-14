@@ -3,6 +3,7 @@
 A comprehensive MCP (Model Context Protocol) server wrapping **every** ServerAvatar API endpoint — 210+ tools across 28 categories. Supports both **stdio** (local) and **Streamable HTTP** (remote) transports.
 
 ---
+[![M8ven Score](https://m8ven.ai/badge/mcp/albert-abishek-ft-serveravatar-mcp-48kj39?v=d77c35f2b98fd30b488e0a043d085a0d)](https://m8ven.ai/mcp/albert-abishek-ft-serveravatar-mcp-48kj39?s=readme)
 
 ## Table of contents
 
